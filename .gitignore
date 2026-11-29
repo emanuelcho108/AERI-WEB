@@ -1,0 +1,6 @@
+# Working files — not part of the website
+temporary screenshots/
+brand assets/
+*.png
+CLAUDE.md
+.claude/
