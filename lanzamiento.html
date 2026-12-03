@@ -165,6 +165,49 @@
   .price { font-size: 13px; margin-top: 8px; display: flex; gap: 8px; }
   .price s { color: #999; }
   .colours { font-size: 11px; color: var(--color-muted); letter-spacing: .02em; margin-top: 4px; }
+  .card { display: flex; flex-direction: column; }
+  .card__actions { display: grid; gap: 12px; justify-items: start; margin-top: auto; padding-top: 14px; }
+  .btn--sm { width: 100%; padding: 14px 8px; text-align: center; letter-spacing: .12em; }
+  .btn--solid { background: var(--color-brand); border-color: var(--color-brand); color: #fff; }
+  .btn--solid:hover { background: var(--color-brand-dark); border-color: var(--color-brand-dark); }
+  button.link-underline { background: none; border: 0; border-bottom: 1px solid currentColor; padding: 0 0 4px; cursor: pointer; color: inherit; }
+  .link-underline:active { transform: translateY(1px); }
+  .link-underline:focus-visible { outline: 1px solid currentColor; outline-offset: 3px; }
+  @media (max-width: 420px) { .btn--sm { font-size: 10px; letter-spacing: .08em; } }
+
+  /* Cart count in header */
+  .cart-count { font-variant-numeric: tabular-nums; }
+  .cart-count:empty { display: none; }
+
+  /* Cart drawer (mirrors the menu drawer, from the right) */
+  .cart { left: auto; right: 0; transform: translateX(100%); padding-bottom: 24px; }
+  body.cart-open .cart { transform: none; visibility: visible; }
+  body.cart-open .drawer-overlay { opacity: 1; pointer-events: auto; }
+  body.cart-open { overflow: hidden; }
+  .cart__head { display: flex; justify-content: space-between; align-items: center; padding-bottom: 18px; border-bottom: 1px solid var(--color-border); }
+  .cart__head h2 { font-size: 30px; line-height: 1.2; }
+  .cart__lines { list-style: none; margin: 0; padding: 0; overflow-y: auto; flex: 1; }
+  .line { display: grid; grid-template-columns: 76px 1fr auto; gap: 14px; padding: 18px 0; border-bottom: 1px solid var(--color-border); }
+  .line__img { aspect-ratio: 4 / 5; background: #eee; }
+  .line h3 { font-size: 20px; line-height: 1.1; }
+  .line__price { font-size: 13px; color: var(--color-muted); margin: 4px 0 10px; }
+  .line__total { font-size: 13px; }
+  .qty { display: inline-flex; align-items: center; border: 1px solid var(--color-border); }
+  .qty button { width: 30px; height: 30px; background: none; border: 0; cursor: pointer; font: 16px/1 var(--font-body); color: inherit; transition: background-color .2s; }
+  .qty button:hover { background: var(--color-soft); }
+  .qty button:active { transform: scale(.92); }
+  .qty button:disabled { color: #bbb; cursor: default; background: none; }
+  .qty output { min-width: 26px; text-align: center; font-size: 13px; font-variant-numeric: tabular-nums; }
+  .line__remove { display: block; margin-top: 10px; background: none; border: 0; padding: 0; cursor: pointer; font: 12px var(--font-body); color: var(--color-muted); text-decoration: underline; text-underline-offset: 3px; transition: color .2s; }
+  .line__remove:hover { color: var(--color-brand); }
+  .cart__foot { padding-top: 18px; }
+  .cart__total { display: flex; justify-content: space-between; align-items: baseline; font-size: 15px; }
+  .cart__total strong { font-size: 18px; font-weight: 600; }
+  .cart__note { font-size: 12px; color: var(--color-muted); margin: 4px 0 18px; }
+  .cart__foot .btn { width: 100%; text-align: center; }
+  .cart__empty { padding: 40px 0; }
+  .cart__empty p { margin: 0 0 24px; color: var(--color-muted); }
+  @media (prefers-reduced-motion: reduce) { .cart { transition: none; } }
 
   /* Way */
   .way { background: var(--color-soft); padding: 74px 0 74px; text-align: center; }
@@ -236,10 +279,11 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M3 9h18M3 15h18"/></svg>
         <span>Menú</span>
       </button>
-      <a href="#" class="header-link" aria-label="Carrito">
+      <button class="header-link" id="cart-open" aria-controls="cart-drawer" aria-expanded="false">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="4" y="7" width="16" height="14" rx="3"/><path d="M9 7a3 3 0 0 1 6 0"/></svg>
         <span class="hide-sm">Carrito</span>
-      </a>
+        <span class="cart-count" id="cart-count" aria-label="productos en el carrito"></span>
+      </button>
     </div>
     <a href="#inicio" class="logo" aria-label="AERÍ inicio">AERÍ</a>
     <div class="header__right">
@@ -261,6 +305,26 @@
     <a href="#contacto">Contáctanos</a>
   </nav>
   <p class="drawer__foot">Envío gratis a todo el mundo</p>
+</aside>
+
+<aside class="drawer cart" id="cart-drawer" aria-label="Carrito" aria-modal="true" role="dialog">
+  <div class="cart__head">
+    <h2>Tu carrito</h2>
+    <button class="header-link" id="cart-close">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+      <span>Cerrar</span>
+    </button>
+  </div>
+  <ul class="cart__lines" id="cart-lines"></ul>
+  <div class="cart__empty" id="cart-empty" hidden>
+    <p>Tu carrito está vacío.</p>
+    <a href="#tienda" class="btn" id="cart-browse">Ver la colección</a>
+  </div>
+  <div class="cart__foot" id="cart-foot">
+    <div class="cart__total"><span>Total</span><strong id="cart-total"></strong></div>
+    <p class="cart__note">Envío incluido en el precio.</p>
+    <a href="checkout.html" class="btn btn--solid">Finalizar compra</a>
+  </div>
 </aside>
 
 <main id="home-view">
@@ -354,28 +418,25 @@
 
 <button class="to-top" aria-label="Volver arriba" onclick="window.scrollTo({top:0})"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20V4M5 11l7-7 7 7"/></svg></button>
 
-<script>
-  const products = [
-    { name: "Akira", rating: "4,87", count: 189, price: 275, was: 360, badge: true, bg: "e9e6e1/9a948c" },
-    { name: "Hana", rating: "4,88", count: 219, price: 275, was: 359, badge: true, colours: 2, bg: "8a7a6c/c4b6a8" },
-    { name: "Maia", rating: "4,8", count: 226, price: 175, badge: true, colours: 8, bg: "a8a29a/d8d2ca" },
-    { name: "Tomo", rating: "4,89", count: 209, price: 239, was: 275, badge: true, colours: 2, bg: "b39a78/dccbb0" },
-    { name: "Miru", rating: "4,92", count: 159, price: 59, was: 147, colours: 5, bg: "4a4540/8f8780" },
-    { name: "Pillow Negro", rating: "4,87", count: 86, price: 282, was: 369, bg: "e8e6e3/a7a39d" },
-    { name: "Kura", rating: "4,55", count: 29, price: 129, colours: 3, bg: "8e8a83/c8c2b8" },
-    { name: "Noku", rating: "4,88", count: 112, price: 89, was: 149, colours: 6, bg: "ffffff/b07850" },
-  ];
+<script type="module">
+  import { products, imageFor, formatPrice } from "./productos.js";
+  import { addToCart, setQty, getCart, cartLines, cartTotal, cartCount, MAX_QTY } from "./carrito.js";
+
   const renderCard = p => `
-    <a href="#" class="card">
+    <div class="card">
       <div class="card__media">
-        <img src="https://placehold.co/600x750/${p.bg}?text=${encodeURIComponent(p.name)}" alt="${p.name}" loading="lazy">
+        <img src="${imageFor(p)}" alt="${p.name}" loading="lazy">
         ${p.badge ? '<span class="badge">Más vendido</span>' : ''}
       </div>
       <h3>${p.name}</h3>
       <div class="rating"><span class="stars">★★★★★</span><span>${p.rating} · ${p.count}</span></div>
-      <div class="price"><span>$${p.price}</span>${p.was ? `<s>$${p.was}</s>` : ''}</div>
+      <div class="price"><span>${formatPrice(p.price)}</span>${p.was ? `<s>${formatPrice(p.was)}</s>` : ''}</div>
       ${p.colours ? `<div class="colours">${p.colours} colores</div>` : ''}
-    </a>`;
+      <div class="card__actions">
+        <button class="btn btn--sm" data-add="${p.id}">Agregar al carrito</button>
+        <a class="link-underline" href="checkout.html?producto=${p.id}">Comprar ahora</a>
+      </div>
+    </div>`;
   document.getElementById("grid").innerHTML = products.map(renderCard).join("");
 
   // Shop view: every bag, with sorting
@@ -438,7 +499,67 @@
   closeBtn.addEventListener("click", () => setMenu(false));
   document.getElementById("menu-overlay").addEventListener("click", () => setMenu(false));
   drawer.querySelectorAll("nav a").forEach(a => a.addEventListener("click", () => setMenu(false)));
-  document.addEventListener("keydown", e => { if (e.key === "Escape" && document.body.classList.contains("menu-open")) setMenu(false); });
+  document.addEventListener("keydown", e => {
+    if (e.key !== "Escape") return;
+    if (document.body.classList.contains("menu-open")) setMenu(false);
+    if (document.body.classList.contains("cart-open")) setCart(false);
+  });
+
+  // Cart drawer
+  const cartOpenBtn = document.getElementById("cart-open");
+  const cartCloseBtn = document.getElementById("cart-close");
+  const cartLinesEl = document.getElementById("cart-lines");
+  const setCart = (open) => {
+    document.body.classList.toggle("cart-open", open);
+    cartOpenBtn.setAttribute("aria-expanded", open);
+    (open ? cartCloseBtn : cartOpenBtn).focus();
+  };
+  const renderCart = () => {
+    const lines = cartLines(getCart());
+    const count = cartCount();
+    document.getElementById("cart-count").textContent = count ? `(${count})` : "";
+    document.getElementById("cart-empty").hidden = lines.length > 0;
+    document.getElementById("cart-foot").hidden = lines.length === 0;
+    cartLinesEl.hidden = lines.length === 0;
+    document.getElementById("cart-total").textContent = formatPrice(cartTotal(lines));
+    cartLinesEl.innerHTML = lines.map(({ product: p, qty }) => `
+      <li class="line">
+        <div class="line__img"><img src="${imageFor(p, 152, 190)}" alt=""></div>
+        <div>
+          <h3>${p.name}</h3>
+          <p class="line__price">${formatPrice(p.price)}</p>
+          <div class="qty" role="group" aria-label="Cantidad de ${p.name}">
+            <button data-qty="${p.id}" data-delta="-1" aria-label="Quitar uno">−</button>
+            <output>${qty}</output>
+            <button data-qty="${p.id}" data-delta="1" aria-label="Agregar uno" ${qty >= MAX_QTY ? "disabled" : ""}>+</button>
+          </div>
+          <button class="line__remove" data-remove="${p.id}">Quitar</button>
+        </div>
+        <span class="line__total">${formatPrice(p.price * qty)}</span>
+      </li>`).join("");
+  };
+  cartOpenBtn.addEventListener("click", () => setCart(true));
+  cartCloseBtn.addEventListener("click", () => setCart(false));
+  document.getElementById("menu-overlay").addEventListener("click", () => setCart(false));
+  document.getElementById("cart-browse").addEventListener("click", () => setCart(false));
+  document.addEventListener("click", e => {
+    const add = e.target.closest("[data-add]");
+    if (add) { addToCart(add.dataset.add); setCart(true); return; }
+    const q = e.target.closest("[data-qty]");
+    if (q) {
+      const item = getCart().find(i => i.id === q.dataset.qty);
+      if (item) setQty(item.id, item.qty + Number(q.dataset.delta));
+      // The list re-renders: keep keyboard focus on the same control
+      const again = cartLinesEl.querySelector(`[data-qty="${q.dataset.qty}"][data-delta="${q.dataset.delta}"]`);
+      (again && !again.disabled ? again : cartCloseBtn).focus();
+      return;
+    }
+    const rm = e.target.closest("[data-remove]");
+    if (rm) setQty(rm.dataset.remove, 0);
+  });
+  window.addEventListener("carrito:cambio", renderCart);
+  window.addEventListener("storage", renderCart);
+  renderCart();
 </script>
 </body>
 </html>

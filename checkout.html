@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Finalizar compra — AERÍ</title>
+<meta name="robots" content="noindex">
+<script>
+  // Sin la clave, volver a la página de acceso
+  try { if (sessionStorage.getItem("aeri-acceso") !== "1") location.replace("index.html"); } catch (e) {}
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --color-background: #ffffff;
+    --color-foreground: #000000;
+    --color-muted: #666666;
+    --color-border: #e6e6e6;
+    --color-brand: #68122B;
+    --color-brand-dark: #4d0d20;
+    --color-soft: #f4f3f1;
+    --font-body: "Neue Haas Grotesk Text Pro", "Neue Haas Grotesk Text", "Neue Haas Grotesk", "Inter", "Helvetica Neue", Arial, sans-serif;
+    --font-heading: "Cormorant Garamond", Garamond, serif;
+    --page-margin: 16px;
+    --ease: cubic-bezier(.22, 1, .36, 1);
+  }
+  @media (min-width: 750px) { :root { --page-margin: 32px; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: var(--font-body); font-size: 16px; line-height: 1.6; color: var(--color-foreground); background: var(--color-background); -webkit-font-smoothing: antialiased; }
+  img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  a { color: inherit; text-decoration: none; }
+  h1, h2, h3 { font-family: var(--font-heading); font-weight: 500; margin: 0; font-variant-numeric: lining-nums; }
+  [hidden] { display: none !important; }
+  a:focus-visible, button:focus-visible { outline: 1px solid currentColor; outline-offset: 3px; }
+
+  .header { border-bottom: 1px solid var(--color-border); }
+  .header__inner { max-width: 72rem; margin: 0 auto; padding: 0 var(--page-margin); height: 66px; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; }
+  .logo { font-family: var(--font-heading); font-weight: 600; font-size: 28px; line-height: 1; color: var(--color-brand); }
+  .back { justify-self: start; display: inline-flex; align-items: center; gap: 8px; font-size: 13px; padding: 6px 0; transition: color .2s; }
+  .back:hover { color: var(--color-brand); }
+  .back:active { transform: translateX(-1px); }
+  .back svg { width: 18px; height: 18px; }
+  @media (max-width: 599px) { .back .hide-sm { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); } .logo { font-size: 24px; } }
+
+  .layout { max-width: 72rem; margin: 0 auto; padding: 48px var(--page-margin) 90px; display: grid; gap: 40px; }
+  @media (min-width: 900px) { .layout { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 72px; align-items: start; } }
+
+  .page-title { font-size: clamp(34px, 5vw, 44px); line-height: 1.1; margin-bottom: 8px; }
+  .intro { margin: 0 0 36px; color: var(--color-muted); font-size: 15px; }
+
+  fieldset { border: 0; margin: 0 0 36px; padding: 0; min-width: 0; }
+  legend { font-family: var(--font-heading); font-size: 24px; font-weight: 500; padding: 0; margin-bottom: 14px; }
+  .fields { display: grid; grid-template-columns: 1fr 1fr; gap: 18px 20px; }
+  .field { display: grid; gap: 6px; grid-column: span 2; }
+  @media (min-width: 600px) { .field--half { grid-column: span 1; } }
+  .field label { font-size: 13px; }
+  .field label small { color: var(--color-muted); font-size: 12px; }
+  .field input, .field select, .field textarea {
+    width: 100%; font: 16px/1.4 var(--font-body); color: inherit; background: transparent;
+    border: 0; border-bottom: 1px solid #bdbdbd; border-radius: 0; padding: 8px 0; transition: border-color .2s;
+  }
+  .field select { appearance: none; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.6'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") right 2px center / 16px no-repeat; padding-right: 24px; cursor: pointer; }
+  .field textarea { resize: vertical; min-height: 44px; }
+  .field input:hover, .field select:hover, .field textarea:hover { border-bottom-color: #000; }
+  .field input:focus-visible, .field select:focus-visible, .field textarea:focus-visible { outline: none; border-bottom: 1px solid var(--color-brand); box-shadow: 0 1px 0 var(--color-brand); }
+  .field .error { display: none; font-size: 12px; color: var(--color-brand); }
+  .field.is-invalid input, .field.is-invalid select { border-bottom-color: var(--color-brand); }
+  .field.is-invalid .error { display: block; }
+
+  .pay { display: grid; gap: 14px; }
+  .btn {
+    width: 100%; padding: 20px 24px; border: 1px solid var(--color-brand); background: var(--color-brand); color: #fff; cursor: pointer;
+    font: 700 11px/1 var(--font-body); letter-spacing: .2em; text-transform: uppercase; transition: background-color .25s, opacity .2s;
+  }
+  .btn:hover { background: var(--color-brand-dark); }
+  .btn:active { transform: scale(.99); }
+  .btn:disabled { opacity: .6; cursor: progress; }
+  .btn--outline { display: inline-block; width: auto; background: transparent; color: #000; border-color: #000; }
+  .btn--outline:hover { background: var(--color-brand); border-color: var(--color-brand); color: #fff; }
+  .pay__note { margin: 0; font-size: 13px; color: var(--color-muted); }
+  .form-error { margin: 0; padding: 12px 14px; background: #f6eef0; color: var(--color-brand); font-size: 14px; }
+
+  /* Order summary */
+  .summary { background: var(--color-soft); padding: 28px 24px; }
+  @media (min-width: 900px) { .summary { order: 2; position: sticky; top: 24px; padding: 32px; margin-top: 8px; } }
+  .summary h2 { font-size: 24px; margin-bottom: 8px; }
+  .summary ul { list-style: none; margin: 0; padding: 0; }
+  .item { display: grid; grid-template-columns: 56px 1fr auto; gap: 14px; align-items: center; padding: 14px 0; border-bottom: 1px solid #e2e0dc; }
+  .item__img { position: relative; aspect-ratio: 4 / 5; background: #e5e2dd; }
+  .item__qty { position: absolute; top: -7px; right: -7px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px; background: #000; color: #fff; font-size: 11px; line-height: 20px; text-align: center; }
+  .item h3 { font-size: 19px; line-height: 1.1; }
+  .item p { margin: 2px 0 0; font-size: 12px; color: var(--color-muted); }
+  .item__price { font-size: 14px; }
+  .totals { padding-top: 16px; font-size: 14px; display: grid; gap: 6px; }
+  .totals div { display: flex; justify-content: space-between; }
+  .totals .grand { margin-top: 8px; padding-top: 12px; border-top: 1px solid #e2e0dc; font-size: 16px; }
+  .totals .grand strong { font-size: 20px; font-weight: 600; }
+
+  .empty { max-width: 34rem; margin: 0 auto; padding: 90px var(--page-margin); text-align: center; }
+  .empty h1 { font-size: 40px; margin-bottom: 10px; }
+  .empty p { color: var(--color-muted); margin: 0 0 28px; }
+</style>
+</head>
+<body>
+
+<header class="header">
+  <div class="header__inner">
+    <a href="lanzamiento.html#tienda" class="back">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M15 6l-6 6 6 6"/></svg>
+      <span class="hide-sm">Volver a la tienda</span>
+    </a>
+    <a href="lanzamiento.html" class="logo" aria-label="AERÍ inicio">AERÍ</a>
+  </div>
+</header>
+
+<section class="empty" id="empty" hidden>
+  <h1>Tu carrito está vacío</h1>
+  <p>Elegí una cartera para continuar con la compra.</p>
+  <a href="lanzamiento.html#tienda" class="btn btn--outline">Ver la colección</a>
+</section>
+
+<main class="layout" id="checkout" hidden>
+  <aside class="summary" aria-labelledby="summary-title">
+    <h2 id="summary-title">Tu pedido</h2>
+    <ul id="items"></ul>
+    <div class="totals">
+      <div><span>Subtotal</span><span id="subtotal"></span></div>
+      <div><span>Envío</span><span>Incluido</span></div>
+      <div class="grand"><span>Total</span><strong id="total"></strong></div>
+    </div>
+  </aside>
+
+  <form id="form" novalidate>
+    <h1 class="page-title">Finalizar compra</h1>
+    <p class="intro">Completá tus datos y la dirección donde querés recibir tu pedido.</p>
+
+    <fieldset>
+      <legend>Tus datos</legend>
+      <div class="fields">
+        <div class="field"><label for="nombre">Nombre y apellido</label><input id="nombre" name="nombre" autocomplete="name" required maxlength="80"><span class="error">Escribí tu nombre y apellido.</span></div>
+        <div class="field field--half"><label for="email">Email</label><input id="email" name="email" type="email" autocomplete="email" required maxlength="120"><span class="error">Revisá el email.</span></div>
+        <div class="field field--half"><label for="telefono">Teléfono</label><input id="telefono" name="telefono" type="tel" autocomplete="tel" required maxlength="30" placeholder="11 2345 6789"><span class="error">Escribí un teléfono con código de área.</span></div>
+        <div class="field field--half"><label for="dni">DNI</label><input id="dni" name="dni" inputmode="numeric" required maxlength="10" placeholder="Sin puntos"><span class="error">El DNI tiene 7 u 8 números.</span></div>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Dirección de envío</legend>
+      <div class="fields">
+        <div class="field"><label for="calle">Calle y número</label><input id="calle" name="calle" autocomplete="address-line1" required maxlength="120"><span class="error">Escribí la calle y el número.</span></div>
+        <div class="field field--half"><label for="piso">Piso / depto <small>(opcional)</small></label><input id="piso" name="piso" autocomplete="address-line2" maxlength="60"></div>
+        <div class="field field--half"><label for="cp">Código postal</label><input id="cp" name="cp" autocomplete="postal-code" required maxlength="10"><span class="error">Revisá el código postal.</span></div>
+        <div class="field field--half"><label for="ciudad">Ciudad</label><input id="ciudad" name="ciudad" autocomplete="address-level2" required maxlength="80"><span class="error">Escribí la ciudad.</span></div>
+        <div class="field field--half"><label for="provincia">Provincia</label>
+          <select id="provincia" name="provincia" autocomplete="address-level1" required>
+            <option value="">Elegí una provincia</option>
+            <option>Buenos Aires</option><option>Ciudad Autónoma de Buenos Aires</option><option>Catamarca</option><option>Chaco</option><option>Chubut</option><option>Córdoba</option><option>Corrientes</option><option>Entre Ríos</option><option>Formosa</option><option>Jujuy</option><option>La Pampa</option><option>La Rioja</option><option>Mendoza</option><option>Misiones</option><option>Neuquén</option><option>Río Negro</option><option>Salta</option><option>San Juan</option><option>San Luis</option><option>Santa Cruz</option><option>Santa Fe</option><option>Santiago del Estero</option><option>Tierra del Fuego</option><option>Tucumán</option>
+          </select><span class="error">Elegí una provincia.</span></div>
+        <div class="field"><label for="notas">Indicaciones para la entrega <small>(opcional)</small></label><textarea id="notas" name="notas" rows="2" maxlength="300"></textarea></div>
+      </div>
+    </fieldset>
+
+    <div class="pay">
+      <p class="form-error" id="form-error" role="alert" hidden></p>
+      <button type="submit" class="btn" id="pay-btn">Pagar con Nave</button>
+      <p class="pay__note">Te llevamos al checkout seguro de Nave para pagar con QR, MODO o la app de tu banco.</p>
+    </div>
+  </form>
+</main>
+
+<script type="module">
+  import { imageFor, formatPrice, findProduct } from "./productos.js";
+  import { getCart, cartLines, cartTotal } from "./carrito.js";
+
+  // "Comprar ahora" (?producto=id) compra solo ese producto; si no, se usa el carrito
+  const params = new URLSearchParams(location.search);
+  const single = params.get("producto");
+  const mode = single && findProduct(single) ? "directo" : "carrito";
+  const items = mode === "directo" ? [{ id: single, qty: 1 }] : getCart();
+  const lines = cartLines(items);
+
+  if (!lines.length) {
+    document.getElementById("empty").hidden = false;
+  } else {
+    document.getElementById("checkout").hidden = false;
+    document.getElementById("items").innerHTML = lines.map(({ product: p, qty }) => `
+      <li class="item">
+        <div class="item__img"><img src="${imageFor(p, 112, 140)}" alt=""><span class="item__qty">${qty}</span></div>
+        <div><h3>${p.name}</h3><p>${formatPrice(p.price)} c/u</p></div>
+        <span class="item__price">${formatPrice(p.price * qty)}</span>
+      </li>`).join("");
+    const total = formatPrice(cartTotal(lines));
+    document.getElementById("subtotal").textContent = total;
+    document.getElementById("total").textContent = total;
+  }
+
+  // Validación (la misma que hace el servidor)
+  const rules = {
+    nombre: v => v.trim().length >= 3,
+    email: v => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v.trim()),
+    telefono: v => v.replace(/\D/g, "").length >= 8,
+    dni: v => /^\d{7,8}$/.test(v.replace(/\D/g, "")),
+    calle: v => v.trim().length >= 3,
+    cp: v => /^[A-Za-z]?\d{4}[A-Za-z]{0,3}$/.test(v.trim()),
+    ciudad: v => v.trim().length >= 2,
+    provincia: v => v.trim().length >= 2,
+  };
+  const form = document.getElementById("form");
+  const errorBox = document.getElementById("form-error");
+  const payBtn = document.getElementById("pay-btn");
+
+  const markField = (name, ok) => {
+    const input = form.elements[name];
+    input.closest(".field").classList.toggle("is-invalid", !ok);
+    input.setAttribute("aria-invalid", String(!ok));
+  };
+  for (const name of Object.keys(rules)) {
+    form.elements[name].addEventListener("blur", e => { if (e.target.value) markField(name, rules[name](e.target.value)); });
+    form.elements[name].addEventListener("input", e => {
+      if (e.target.closest(".is-invalid") && rules[name](e.target.value)) markField(name, true);
+    });
+  }
+
+  const showError = msg => { errorBox.textContent = msg; errorBox.hidden = false; };
+
+  form.addEventListener("submit", async e => {
+    e.preventDefault();
+    errorBox.hidden = true;
+    const data = Object.fromEntries(new FormData(form));
+    const invalid = Object.keys(rules).filter(n => !rules[n](data[n] || ""));
+    Object.keys(rules).forEach(n => markField(n, !invalid.includes(n)));
+    if (invalid.length) { form.elements[invalid[0]].focus(); return; }
+
+    payBtn.disabled = true;
+    payBtn.textContent = "Conectando con Nave…";
+    try {
+      const res = await fetch("/api/nave-crear-pago", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ items: lines.map(l => ({ id: l.id, qty: l.qty })), buyer: data }),
+      });
+      const out = await res.json().catch(() => ({}));
+      if (!res.ok || !out.checkout_url) {
+        (out.fields || []).forEach(n => form.elements[n] && markField(n, false));
+        throw new Error(out.error || "No pudimos iniciar el pago. Probá de nuevo en unos minutos.");
+      }
+      try {
+        sessionStorage.setItem("aeri-pedido", JSON.stringify({ pedido: out.pedido, pr: out.payment_request_id, mode, email: data.email }));
+      } catch (err) {}
+      location.href = out.checkout_url;
+    } catch (err) {
+      showError(err.message);
+      payBtn.disabled = false;
+      payBtn.textContent = "Pagar con Nave";
+    }
+  });
+</script>
+</body>
+</html>

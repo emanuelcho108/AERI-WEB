@@ -4,3 +4,7 @@ brand assets/
 *.png
 CLAUDE.md
 .claude/
+
+# Datos privados (POS IDs, claves)
+*.xlsx
+.env*

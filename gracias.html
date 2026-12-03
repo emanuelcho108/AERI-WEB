@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tu pedido — AERÍ</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&family=Inter:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --color-muted: #666666;
+    --color-border: #e6e6e6;
+    --color-brand: #68122B;
+    --color-brand-dark: #4d0d20;
+    --font-body: "Neue Haas Grotesk Text Pro", "Neue Haas Grotesk Text", "Neue Haas Grotesk", "Inter", "Helvetica Neue", Arial, sans-serif;
+    --font-heading: "Cormorant Garamond", Garamond, serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100svh; display: grid; grid-template-rows: auto 1fr; font-family: var(--font-body); line-height: 1.6; color: #000; background: #fff; -webkit-font-smoothing: antialiased; }
+  a { color: inherit; text-decoration: none; }
+  [hidden] { display: none !important; }
+  .header { height: 66px; display: grid; place-items: center; border-bottom: 1px solid var(--color-border); }
+  .logo { font-family: var(--font-heading); font-weight: 600; font-size: 28px; line-height: 1; color: var(--color-brand); }
+  .logo:focus-visible, .btn:focus-visible { outline: 1px solid currentColor; outline-offset: 3px; }
+  main { display: grid; place-items: center; padding: 64px 16px 96px; }
+  .state { max-width: 32rem; text-align: center; }
+  .mark { width: 56px; height: 56px; margin: 0 auto 24px; color: var(--color-brand); }
+  .mark--spin { animation: spin 1.4s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .mark--spin { animation: none; } }
+  h1 { font-family: var(--font-heading); font-weight: 500; font-size: clamp(34px, 6vw, 46px); line-height: 1.1; margin: 0 0 14px; }
+  p { margin: 0 0 12px; color: var(--color-muted); }
+  .order { font-size: 13px; color: #000; margin-top: 18px; }
+  .btn {
+    display: inline-block; margin-top: 28px; padding: 19px 36px; border: 1px solid #000; background: transparent; cursor: pointer;
+    font: 700 11px/1 var(--font-body); letter-spacing: .2em; text-transform: uppercase; transition: background-color .25s, color .25s;
+  }
+  .btn:hover { background: var(--color-brand); border-color: var(--color-brand); color: #fff; }
+  .btn:active { transform: scale(.98); }
+</style>
+</head>
+<body>
+<header class="header"><a href="lanzamiento.html" class="logo" aria-label="AERÍ inicio">AERÍ</a></header>
+
+<main aria-live="polite">
+  <section class="state" id="pendiente">
+    <svg class="mark mark--spin" viewBox="0 0 56 56" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="28" cy="28" r="26" opacity=".2"/><path d="M28 2a26 26 0 0 1 26 26"/></svg>
+    <h1>Confirmando tu pago</h1>
+    <p id="pendiente-msg">Estamos esperando la confirmación de Nave. Esto puede tardar unos segundos.</p>
+  </section>
+
+  <section class="state" id="aprobado" hidden>
+    <svg class="mark" viewBox="0 0 56 56" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="28" cy="28" r="26"/><path d="m18 29 7 7 13-15"/></svg>
+    <h1>Gracias por tu compra</h1>
+    <p>Tu pago fue aprobado. <span id="email-msg">Te vamos a escribir para coordinar el envío.</span></p>
+    <p class="order" id="order-ok"></p>
+    <a href="lanzamiento.html" class="btn">Volver a la tienda</a>
+  </section>
+
+  <section class="state" id="rechazado" hidden>
+    <svg class="mark" viewBox="0 0 56 56" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="28" cy="28" r="26"/><path d="m20 20 16 16M36 20 20 36"/></svg>
+    <h1>El pago no se completó</h1>
+    <p>No se hizo ningún cobro. Podés intentarlo de nuevo con otro medio de pago; tu pedido sigue guardado.</p>
+    <a href="checkout.html" class="btn" id="retry">Intentar de nuevo</a>
+  </section>
+</main>
+
+<script type="module">
+  import { clearCart } from "./carrito.js";
+
+  let info = {};
+  try { info = JSON.parse(sessionStorage.getItem("aeri-pedido") || "{}"); } catch (e) {}
+  const pedido = new URLSearchParams(location.search).get("pedido") || info.pedido || "";
+
+  const show = id => {
+    for (const s of ["pendiente", "aprobado", "rechazado"]) document.getElementById(s).hidden = s !== id;
+  };
+
+  if (info.mode === "directo") document.getElementById("retry").href = "lanzamiento.html#tienda";
+
+  const approved = () => {
+    show("aprobado");
+    if (info.email) document.getElementById("email-msg").textContent = `Te vamos a escribir a ${info.email} para coordinar el envío.`;
+    if (pedido) document.getElementById("order-ok").textContent = `Número de pedido: ${pedido}`;
+    if (info.mode === "carrito") clearCart();
+    try { sessionStorage.removeItem("aeri-pedido"); } catch (e) {}
+  };
+
+  // Consulta el estado varias veces: la aprobación puede tardar unos segundos
+  let tries = 0;
+  const check = async () => {
+    tries++;
+    try {
+      const res = await fetch(`/api/nave-estado?pr=${encodeURIComponent(info.pr || "")}`);
+      const { estado } = await res.json();
+      if (estado === "aprobado") return approved();
+      if (estado === "rechazado") return show("rechazado");
+    } catch (e) {}
+    if (tries < 12) setTimeout(check, 4000);
+    else stopWaiting(`Todavía no recibimos la confirmación. Si pagaste, no hace falta que hagas nada: te vamos a escribir apenas se acredite.${pedido ? " Tu número de pedido es " + pedido + "." : ""}`);
+  };
+  const stopWaiting = msg => {
+    document.querySelector("#pendiente .mark").hidden = true;
+    document.querySelector("#pendiente h1").textContent = "Pago en revisión";
+    document.getElementById("pendiente-msg").textContent = msg;
+  };
+
+  if (info.pr) check();
+  else stopWaiting("No encontramos un pago en curso en este navegador. Si ya pagaste, te vamos a escribir para coordinar el envío.");
+</script>
+</body>
+</html>
