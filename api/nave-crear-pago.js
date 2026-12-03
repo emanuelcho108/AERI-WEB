@@ -3,7 +3,7 @@
 // calcula el total con los precios del catálogo y crea la intención de pago en Nave.
 // Devuelve { checkout_url } para redirigir al cliente al checkout de Nave.
 import { findProduct } from "../productos.js";
-import { createPaymentRequest, isConfigured, readJson, send } from "./_nave.js";
+import { createPaymentRequest, env, isConfigured, readJson, send } from "./_nave.js";
 
 const MAX_QTY = 10;
 const SITE_URL = (process.env.SITE_URL || "https://aeri-web.vercel.app").replace(/\/$/, "");
@@ -76,7 +76,7 @@ export default async function handler(req, res) {
 
   const paymentRequest = {
     external_payment_id: orderId,
-    seller: { pos_id: process.env.NAVE_POS_ID },
+    seller: { pos_id: env("NAVE_POS_ID") },
     transactions: [{
       amount: money(total),
       products: lines.map(l => ({
