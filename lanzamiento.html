@@ -160,8 +160,6 @@
   .badge { position: absolute; top: 10px; left: 10px; background: #fff; font-size: 9px; letter-spacing: .15em; text-transform: uppercase; padding: 3px 8px; }
   .card h3 { font-size: 20px; margin: 10px 0 2px; transition: color .2s; }
   .card:hover h3 { color: var(--color-brand); }
-  .rating { display: flex; align-items: center; gap: 12px; font-size: 11px; color: var(--color-muted); }
-  .stars { color: #000; font-size: 13px; letter-spacing: 1px; }
   .price { font-size: 13px; margin-top: 8px; display: flex; gap: 8px; }
   .price s { color: #999; }
   .colours { font-size: 11px; color: var(--color-muted); letter-spacing: .02em; margin-top: 4px; }
@@ -242,15 +240,6 @@
   .bali .lede { max-width: 330px; margin-bottom: 26px; }
 
   /* Reviews */
-  .reviews { background: var(--color-soft); padding: 66px 0 64px; text-align: center; overflow: hidden; }
-  .reviews h2 { font-size: 31px; margin-bottom: 34px; }
-  .marquee { display: flex; width: max-content; animation: scroll 60s linear infinite; }
-  .reviews:hover .marquee { animation-play-state: paused; }
-  .quote { display: flex; align-items: center; gap: 16px; padding: 0 28px; border-right: 1px solid #ddd; white-space: nowrap; font-size: 14px; color: #333; }
-  .quote .stars { font-size: 11px; }
-  .quote small { font-size: 10px; letter-spacing: .2em; text-transform: uppercase; color: #aaa; }
-  @keyframes scroll { to { transform: translateX(-50%); } }
-  @media (prefers-reduced-motion: reduce) { .marquee { animation: none; } }
 
   /* Newsletter */
   .newsletter { background: var(--color-news); padding: 30px 0 30px; text-align: center; }
@@ -290,7 +279,7 @@
       <a href="#contacto" class="header-link">Contáctanos</a>
     </div>
   </div>
-  <div class="announcement">Envío gratis a todo el mundo · Hechas para durar</div>
+  <div class="announcement">Envío gratis a toda Argentina · Hechas para durar</div>
 </header>
 
 <div class="drawer-overlay" id="menu-overlay"></div>
@@ -304,7 +293,7 @@
     <a href="#">Seguir pedido</a>
     <a href="#contacto">Contáctanos</a>
   </nav>
-  <p class="drawer__foot">Envío gratis a todo el mundo</p>
+  <p class="drawer__foot">Envío gratis a toda Argentina</p>
 </aside>
 
 <aside class="drawer cart" id="cart-drawer" aria-label="Carrito" aria-modal="true" role="dialog">
@@ -353,7 +342,7 @@
       <div class="features">
         <div class="feature"><strong>Materiales de alta calidad</strong><p>Densos y flexibles; se suavizan con el uso</p></div>
         <div class="feature"><strong>Costuras terminadas a mano</strong><p>Cosidas para mantener su forma</p></div>
-        <div class="feature"><strong>Envío gratis</strong><p>A todo el mundo, con seguimiento</p></div>
+        <div class="feature"><strong>Envío gratis</strong><p>A toda Argentina, con seguimiento</p></div>
         <div class="feature"><strong>Devoluciones en 30 días</strong><p>Úsala, vívela y decide después</p></div>
       </div>
     </div>
@@ -368,12 +357,6 @@
         <a href="#tienda" class="btn">Explorar colección</a>
       </div>
     </div>
-  </section>
-
-  <section class="reviews">
-    <p class="eyebrow">Más de 1.869 reseñas</p>
-    <h2>Usadas a diario. Amadas sin reservas.</h2>
-    <div class="marquee" id="marquee"></div>
   </section>
 
   <section class="newsletter">
@@ -401,7 +384,6 @@
           <option value="featured">Destacadas</option>
           <option value="price-asc">Precio: menor a mayor</option>
           <option value="price-desc">Precio: mayor a menor</option>
-          <option value="rating">Mejor valoradas</option>
         </select>
       </label>
     </div>
@@ -429,7 +411,6 @@
         ${p.badge ? '<span class="badge">Más vendido</span>' : ''}
       </div>
       <h3>${p.name}</h3>
-      <div class="rating"><span class="stars">★★★★★</span><span>${p.rating} · ${p.count}</span></div>
       <div class="price"><span>${formatPrice(p.price)}</span>${p.was ? `<s>${formatPrice(p.was)}</s>` : ''}</div>
       ${p.colours ? `<div class="colours">${p.colours} colores</div>` : ''}
       <div class="card__actions">
@@ -440,12 +421,10 @@
   document.getElementById("grid").innerHTML = products.map(renderCard).join("");
 
   // Shop view: every bag, with sorting
-  const num = s => parseFloat(s.replace(",", "."));
   const sorters = {
     featured: () => 0,
     "price-asc": (a, b) => a.price - b.price,
     "price-desc": (a, b) => b.price - a.price,
-    rating: (a, b) => num(b.rating) - num(a.rating),
   };
   const shopGrid = document.getElementById("shop-grid");
   const shopSort = document.getElementById("shop-sort");
@@ -476,15 +455,6 @@
   };
   window.addEventListener("hashchange", route);
   route();
-
-  const quotes = [
-    ["Se nota la calidad. Pequeña y perfecta. Me la elogian todo el tiempo.", "Hana"],
-    ["Más suave de lo que esperaba y mantiene su forma todo el día.", "Maia"],
-    ["Ahora es mi cartera de todos los días. Cabe una laptop y no se ve voluminosa.", "Akira"],
-    ["Llegó en tres días y con un empaque precioso.", "Tomo"],
-  ];
-  const html = quotes.map(([q, n]) => `<div class="quote"><span class="stars">★★★★★</span><span>“${q}”</span><small>— ${n}</small></div>`).join("");
-  document.getElementById("marquee").innerHTML = html + html;
 
   // Menu drawer
   const openBtn = document.getElementById("menu-open");
