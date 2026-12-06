@@ -8,3 +8,4 @@ CLAUDE.md
 # Datos privados (POS IDs, claves)
 *.xlsx
 .env*
+node_modules/

@@ -2,22 +2,34 @@
 // Lo usa gracias.html para mostrarle al cliente si su pago se aprobó.
 // Solo devuelve el estado, ningún dato personal.
 //
-// Respaldo del aviso de venta: si el pago está aprobado, también manda el mail a AERÍ
-// (por si el aviso de Nave al webhook no llega). Resend descarta el duplicado si ambos
-// lo mandan, porque usan la misma clave por pago.
+// Cuando el pago está aprobado:
+//  - manda el aviso de venta a AERÍ (respaldo por si el webhook de Nave no llega;
+//    Resend descarta el duplicado porque ambos usan la misma clave por pago)
+//  - manda la confirmación al cliente desde el Gmail de AERÍ. Solo se manda desde acá,
+//    no desde el webhook, para que el cliente reciba un único mail. La página de gracias
+//    deja de consultar apenas ve "aprobado".
 import { getPayment, getPaymentRequest, isConfigured, naveEnv, send } from "./_nave.js";
 import { sendSaleEmail } from "./_email.js";
+import { gmailConfigured, sendCustomerEmail } from "./_gmail.js";
 
 const DAY = 24 * 60 * 60 * 1000;
 
 async function notifySale(paymentId) {
   const payment = await getPayment(paymentId);
   if (payment?.status?.name !== "APPROVED") return;
-  // La protección contra duplicados de Resend dura 24 h: no reenviar ventas viejas
+  // No reenviar ventas viejas (la protección contra duplicados de Resend dura 24 h)
   const when = Date.parse(payment.updated_date || payment.creation_date || "");
   if (!(Date.now() - when < DAY)) return;
-  await sendSaleEmail(payment, { sandbox: naveEnv() === "sandbox" });
-  console.log("Aviso de venta enviado desde la página de gracias", { paymentId, pedido: payment.external_payment_id });
+  const opts = { sandbox: naveEnv() === "sandbox" };
+  const pedido = payment.external_payment_id;
+  const [aeri, cliente] = await Promise.allSettled([
+    sendSaleEmail(payment, opts),
+    gmailConfigured() ? sendCustomerEmail(payment, opts) : Promise.reject(new Error("Gmail no configurado")),
+  ]);
+  if (aeri.status === "fulfilled") console.log("Aviso de venta enviado", { paymentId, pedido });
+  else console.error("No se pudo mandar el aviso de venta", paymentId, aeri.reason);
+  if (cliente.status === "fulfilled") console.log("Confirmación enviada al cliente", { paymentId, pedido });
+  else console.error("No se pudo mandar la confirmación al cliente", paymentId, cliente.reason);
 }
 
 export default async function handler(req, res) {
