@@ -3,6 +3,7 @@
 //   AERI_EMAIL          → la cuenta de Gmail que envía (y a la que responde el cliente)
 //   GMAIL_APP_PASSWORD  → contraseña de aplicación de esa cuenta (myaccount.google.com/apppasswords)
 import nodemailer from "nodemailer";
+import { envioDireccion } from "./_envio.js";
 
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const money = a => (a && a.value != null ? "$" + Number(a.value).toLocaleString("es-AR", { minimumFractionDigits: 2 }) : "—");
@@ -16,8 +17,9 @@ export function buildCustomerEmail(p, { sandbox = false } = {}) {
   const buyer = p.buyer || {};
   const pedido = p.external_payment_id || p.id;
   const total = tx.total_amount || tx.amount || p.available_balance?.total_amount;
-  const nombre = (buyer.name || "").split(" ")[0];
-  const direccion = addressText(buyer.billing_address) || addressText(p.shipping?.address) || addressText(buyer.address);
+  const envio = p.envio || {};
+  const nombre = (envio.nombre || buyer.name || "").split(" ")[0];
+  const direccion = envioDireccion(p.envio) || addressText(buyer.billing_address) || addressText(p.shipping?.address) || addressText(buyer.address);
 
   const rows = products.map(pr => `
     <tr>
@@ -54,7 +56,7 @@ export function buildCustomerEmail(p, { sandbox = false } = {}) {
     "\n¿Alguna consulta? Respondé este mail.",
   ].join("\n");
 
-  return { to: buyer.user_email, subject, html, text };
+  return { to: envio.email || buyer.user_email, subject, html, text };
 }
 
 let transporter;

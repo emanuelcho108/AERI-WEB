@@ -4,6 +4,7 @@
 // Devuelve { checkout_url } para redirigir al cliente al checkout de Nave.
 import { findProduct } from "../productos.js";
 import { createPaymentRequest, env, isConfigured, readJson, send } from "./_nave.js";
+import { signEnvio } from "./_envio.js";
 
 const MAX_QTY = 10;
 const SITE_URL = (process.env.SITE_URL || "https://aeri-web.vercel.app").replace(/\/$/, "");
@@ -112,7 +113,11 @@ export default async function handler(req, res) {
     const pr = await createPaymentRequest(paymentRequest);
     if (!pr.checkout_url) throw new Error("Nave no devolvió checkout_url: " + JSON.stringify(pr));
     console.log("Intención de pago creada", { orderId, paymentRequestId: pr.id, total });
-    return send(res, 200, { checkout_url: pr.checkout_url, pedido: orderId, payment_request_id: pr.id });
+    const envio = signEnvio({
+      pedido: orderId, nombre: buyer.nombre, telefono: buyer.telefono, email: buyer.email, dni: buyer.dni,
+      calle: buyer.calle, piso: buyer.piso, ciudad: buyer.ciudad, provincia: buyer.provincia, cp: buyer.cp, notas: buyer.notas,
+    });
+    return send(res, 200, { checkout_url: pr.checkout_url, pedido: orderId, payment_request_id: pr.id, envio });
   } catch (err) {
     console.error("Error creando intención de pago", orderId, err);
     return send(res, 502, { error: "No pudimos conectar con Nave. Probá de nuevo en unos minutos." });

@@ -93,7 +93,7 @@
   const check = async () => {
     tries++;
     try {
-      const res = await fetch(`/api/nave-estado?pr=${encodeURIComponent(info.pr || "")}`);
+      const res = await fetch(`/api/nave-estado?pr=${encodeURIComponent(info.pr || "")}`, { headers: info.envio ? { "X-Aeri-Envio": info.envio } : {} });
       const { estado } = await res.json();
       if (estado === "aprobado") return approved();
       if (estado === "rechazado") return show("rechazado");

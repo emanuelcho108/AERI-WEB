@@ -247,7 +247,7 @@
         throw new Error(out.error || "No pudimos iniciar el pago. Probá de nuevo en unos minutos.");
       }
       try {
-        sessionStorage.setItem("aeri-pedido", JSON.stringify({ pedido: out.pedido, pr: out.payment_request_id, mode, email: data.email }));
+        sessionStorage.setItem("aeri-pedido", JSON.stringify({ pedido: out.pedido, pr: out.payment_request_id, envio: out.envio, mode, email: data.email }));
       } catch (err) {}
       location.href = out.checkout_url;
     } catch (err) {

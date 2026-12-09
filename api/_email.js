@@ -4,6 +4,8 @@
 //   AERI_EMAIL      → casilla donde llegan los avisos (la misma con la que creaste la cuenta de Resend)
 //   EMAIL_FROM      → opcional; por defecto "AERÍ Tienda <onboarding@resend.dev>"
 
+import { envioDireccion } from "./_envio.js";
+
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const money = a => (a && a.value != null ? "$" + Number(a.value).toLocaleString("es-AR", { minimumFractionDigits: 2 }) : "—");
 
@@ -21,7 +23,8 @@ export function buildSaleEmail(p, { sandbox = false } = {}) {
   const shipping = p.shipping || {};
   const pedido = p.external_payment_id || p.id;
   const total = tx.total_amount || tx.amount || p.available_balance?.total_amount;
-  const direccion = addressText(buyer.billing_address) || addressText(shipping.address) || addressText(buyer.address);
+  const envio = p.envio || {};
+  const direccion = envioDireccion(p.envio) || addressText(buyer.billing_address) || addressText(shipping.address) || addressText(buyer.address);
   const metodo = [p.payment_method?.card_brand, p.payment_method?.card_last4 && `terminada en ${p.payment_method.card_last4}`]
     .filter(Boolean).join(" ") || p.payment_method?.type || "";
 
@@ -50,11 +53,12 @@ export function buildSaleEmail(p, { sandbox = false } = {}) {
 
     <h2 style="font-family:Georgia,serif;font-weight:normal;font-size:19px;margin:28px 0 8px">Enviar a</h2>
     <table style="font-size:14px;border-collapse:collapse">
-      ${field("Nombre", shipping.receiver_name || buyer.name)}
-      ${field("Dirección", direccion)}
-      ${field("Teléfono", shipping.receiver_phone || buyer.phone)}
-      ${field("Email", buyer.user_email)}
-      ${field("DNI", buyer.doc_number)}
+      ${field("Nombre", envio.nombre || shipping.receiver_name || buyer.name)}
+      ${field("Dirección", direccion || "No la recibimos: pedísela al cliente respondiendo este mail")}
+      ${field("Notas", envio.notas)}
+      ${field("Teléfono", envio.telefono || shipping.receiver_phone || buyer.phone)}
+      ${field("Email", envio.email || buyer.user_email)}
+      ${field("DNI", envio.dni || buyer.doc_number)}
     </table>
 
     <h2 style="font-family:Georgia,serif;font-weight:normal;font-size:19px;margin:28px 0 8px">Pago</h2>
@@ -69,15 +73,16 @@ export function buildSaleEmail(p, { sandbox = false } = {}) {
     subject, "",
     ...products.map(pr => `${pr.quantity} x ${pr.name || pr.description} — ${money(pr.unit_price)}`),
     `Total: ${money(total)}`, "",
-    `Enviar a: ${shipping.receiver_name || buyer.name || ""}`,
-    `Dirección: ${direccion}`,
-    `Teléfono: ${shipping.receiver_phone || buyer.phone || ""}`,
-    `Email: ${buyer.user_email || ""}`,
-    `DNI: ${buyer.doc_number || ""}`, "",
+    `Enviar a: ${envio.nombre || shipping.receiver_name || buyer.name || ""}`,
+    `Dirección: ${direccion || "No la recibimos: pedísela al cliente"}`,
+    envio.notas ? `Notas: ${envio.notas}` : "",
+    `Teléfono: ${envio.telefono || shipping.receiver_phone || buyer.phone || ""}`,
+    `Email: ${envio.email || buyer.user_email || ""}`,
+    `DNI: ${envio.dni || buyer.doc_number || ""}`, "",
     `ID de pago: ${p.id || ""}`,
   ].join("\n");
 
-  return { subject, html, text, replyTo: buyer.user_email };
+  return { subject, html, text, replyTo: envio.email || buyer.user_email };
 }
 
 export async function sendSaleEmail(payment, opts) {
@@ -90,7 +95,8 @@ export async function sendSaleEmail(payment, opts) {
       Authorization: `Bearer ${RESEND_API_KEY}`,
       "Content-Type": "application/json",
       // Evita mails duplicados si Nave reintenta el mismo aviso (Resend lo respeta por 24 h)
-      "Idempotency-Key": `venta-${payment.id}`,
+      // El aviso con datos de envío usa otra clave, para que no lo bloquee uno previo sin dirección (webhook)
+      "Idempotency-Key": `venta-${payment.id}${payment.envio ? "-envio" : ""}`,
     },
     body: JSON.stringify({
       from: process.env.EMAIL_FROM || "AERÍ Tienda <onboarding@resend.dev>",

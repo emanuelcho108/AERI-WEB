@@ -11,10 +11,11 @@
 import { getPayment, getPaymentRequest, isConfigured, naveEnv, send } from "./_nave.js";
 import { sendSaleEmail } from "./_email.js";
 import { gmailConfigured, sendCustomerEmail } from "./_gmail.js";
+import { verifyEnvio } from "./_envio.js";
 
 const DAY = 24 * 60 * 60 * 1000;
 
-async function notifySale(paymentId) {
+async function notifySale(paymentId, envioToken) {
   const payment = await getPayment(paymentId);
   if (payment?.status?.name !== "APPROVED") return;
   // No reenviar ventas viejas (la protección contra duplicados de Resend dura 24 h)
@@ -22,6 +23,9 @@ async function notifySale(paymentId) {
   if (!(Date.now() - when < DAY)) return;
   const opts = { sandbox: naveEnv() === "sandbox" };
   const pedido = payment.external_payment_id;
+  // Datos de envío firmados que manda la página de gracias (Nave no devuelve la dirección)
+  payment.envio = verifyEnvio(envioToken, pedido);
+  if (!payment.envio) console.warn("Pago sin datos de envío verificados", { paymentId, pedido });
   const [aeri, cliente] = await Promise.allSettled([
     sendSaleEmail(payment, opts),
     gmailConfigured() ? sendCustomerEmail(payment, opts) : Promise.reject(new Error("Gmail no configurado")),
@@ -51,7 +55,7 @@ export default async function handler(req, res) {
     if (approved) {
       estado = "aprobado";
       try {
-        await notifySale(approved.payment_id);
+        await notifySale(approved.payment_id, req.headers["x-aeri-envio"]);
       } catch (err) {
         console.error("No se pudo mandar el aviso de venta", approved.payment_id, err);
       }
