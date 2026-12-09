@@ -5,6 +5,7 @@
 import { findProduct } from "../productos.js";
 import { createPaymentRequest, env, isConfigured, readJson, send } from "./_nave.js";
 import { signEnvio } from "./_envio.js";
+import { blobConfigured, guardarPendiente } from "./_pedidos.js";
 
 const MAX_QTY = 10;
 const SITE_URL = (process.env.SITE_URL || "https://aeri-web.vercel.app").replace(/\/$/, "");
@@ -113,10 +114,20 @@ export default async function handler(req, res) {
     const pr = await createPaymentRequest(paymentRequest);
     if (!pr.checkout_url) throw new Error("Nave no devolvió checkout_url: " + JSON.stringify(pr));
     console.log("Intención de pago creada", { orderId, paymentRequestId: pr.id, total });
-    const envio = signEnvio({
+    const datosEnvio = {
       pedido: orderId, nombre: buyer.nombre, telefono: buyer.telefono, email: buyer.email, dni: buyer.dni,
       calle: buyer.calle, piso: buyer.piso, ciudad: buyer.ciudad, provincia: buyer.provincia, cp: buyer.cp, notas: buyer.notas,
-    });
+    };
+    // Se guarda el pedido para poder avisar la venta aunque el cliente cierre la ventana.
+    // Si falla, el pago sigue igual: queda el respaldo del token firmado (página de gracias).
+    if (blobConfigured()) {
+      try {
+        await guardarPendiente(orderId, { pr: pr.id, creado: new Date().toISOString(), envio: datosEnvio });
+      } catch (err) {
+        console.error("No se pudo guardar el pedido pendiente", orderId, err);
+      }
+    }
+    const envio = signEnvio(datosEnvio);
     return send(res, 200, { checkout_url: pr.checkout_url, pedido: orderId, payment_request_id: pr.id, envio });
   } catch (err) {
     console.error("Error creando intención de pago", orderId, err);

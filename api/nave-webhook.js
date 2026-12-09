@@ -1,9 +1,10 @@
 // POST /api/nave-webhook
 // Nave avisa acá cada vez que un pago cambia de estado: { payment_id, payment_check_url, external_payment_id }.
-// El aviso no trae firma, así que NO se confía en él: se consulta el pago directo a Nave
-// (por su id, siempre contra el dominio oficial) y solo si está APPROVED se manda el mail a AERÍ.
-import { getPayment, isConfigured, naveEnv, readJson, send } from "./_nave.js";
-import { sendSaleEmail } from "./_email.js";
+// El aviso no trae firma, así que NO se confía en él: notificarPago() consulta el pago directo
+// a Nave (por su id, contra el dominio oficial) y solo avisa si está APPROVED.
+// Cada mail sale una sola vez aunque la página de gracias o la revisión automática lo vean también.
+import { isConfigured, readJson, send } from "./_nave.js";
+import { notificarPago } from "./_pedidos.js";
 
 export default async function handler(req, res) {
   if (req.method !== "POST") {
@@ -21,27 +22,13 @@ export default async function handler(req, res) {
     return send(res, 503, { error: "No configurado" });
   }
 
-  let payment;
+  console.log("Webhook Nave", { paymentId, pedido: event?.external_payment_id });
   try {
-    payment = await getPayment(paymentId);
+    await notificarPago(paymentId);
   } catch (err) {
-    // Respondemos error para que Nave reintente (hasta 5 veces).
-    console.error("No se pudo consultar el pago", paymentId, err);
-    return send(res, 502, { error: "No se pudo verificar el pago" });
+    // Respondemos error para que Nave reintente (hasta 5 veces). La revisión automática también lo va a levantar.
+    console.error("No se pudo procesar el webhook", paymentId, err);
+    return send(res, 502, { error: "No se pudo procesar" });
   }
-
-  const status = payment?.status?.name;
-  console.log("Webhook Nave", { paymentId, pedido: payment?.external_payment_id, status });
-
-  if (status === "APPROVED") {
-    try {
-      await sendSaleEmail(payment, { sandbox: naveEnv() === "sandbox" });
-    } catch (err) {
-      // Si el mail falla, pedimos reintento para no perder la venta.
-      console.error("No se pudo enviar el mail de venta", paymentId, err);
-      return send(res, 500, { error: "No se pudo notificar" });
-    }
-  }
-
   return send(res, 200, { ok: true });
 }
